@@ -294,12 +294,4 @@ https://student-management-system-j6en.onrender.com
 - GitHub: [@ljnanashree](https://github.com/ljnanashree)
 - Repository: [Student Management System](https://github.com/ljnanashree/Student-Management-System)
 
-## 📄 License
-
-No open-source license has currently been specified.
-
-A LICENSE file can be added if the project is intended for distribution under an open-source license.
-
----
-
 ⭐ If you find this project useful, consider giving the repository a star!
