@@ -6,3 +6,7 @@ __pycache__/
 .env
 students.db
 change_password.py
+# SQLite database backups
+*.sqlite
+*.sqlite3
+students_backup.sqlite3

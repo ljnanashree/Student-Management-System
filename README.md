@@ -1,10 +1,10 @@
 # 🎓 Student Management System
 
-A complete, user-friendly **Student Management System** built using Python and Flask. This web application provides student record management, attendance tracking, reports, analytics, activity monitoring, and CSV exports through a modern dashboard interface.
+A modern, user-friendly **Student Management System** built using Python and Flask. This web application provides student record management, attendance tracking, role-based authentication, reports, analytics, activity monitoring, and CSV exports through a responsive dashboard interface.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1.3-black?logo=flask)
-![Tests](https://img.shields.io/badge/Tests-62%20Passed-brightgreen?logo=pytest)
+![Tests](https://img.shields.io/badge/Tests-31%20Passed-brightgreen?logo=pytest)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI-green?logo=githubactions)
 ![Deployment](https://img.shields.io/badge/Deployment-Render-purple?logo=render)
 
@@ -12,11 +12,11 @@ A complete, user-friendly **Student Management System** built using Python and F
 
 ## 📌 Project Overview
 
-The **Student Management System** is a web-based application developed using Python and Flask to simplify student record management and attendance tracking.
+The **Student Management System** is a web-based application developed using Python and Flask to simplify student information management and attendance tracking.
 
-It provides an administrator dashboard to manage student information, record daily attendance, monitor attendance percentages, generate analytical reports, and export records as CSV files.
+The application provides separate access for administrators, teachers, and students. Administrators and authorized teachers can manage student information, record attendance, monitor attendance percentages, generate analytical reports, and manage user accounts. Students can access their personal dashboard and view their attendance information.
 
-The system supports manual and bulk attendance marking, date-based filtering, automated testing, and database management using SQLite and PostgreSQL.
+The system uses PostgreSQL for production database management and SQLite for automated testing.
 
 ## ✨ Features
 
@@ -25,23 +25,33 @@ The system supports manual and bulk attendance marking, date-based filtering, au
 - View all registered students.
 - Edit existing student information.
 - Delete student records.
-- Search students by relevant details.
+- Search student records.
 - Validate required student information.
 - Prevent duplicate roll numbers.
 
-### 🔐 Authentication and Security
-- Administrator login system.
-- Password-based authentication.
+### 🔐 Authentication and User Management
+- Role-based login for administrators, teachers, and students.
+- Secure password hashing.
 - Protected application routes.
+- Role-based access control.
 - Secure logout functionality.
-- Password hashing.
-- Activity logging to track important administrative actions.
+- Create and manage teacher and student accounts.
+- Activate and deactivate user accounts.
+- Link student accounts with student records.
+- Activity logging for important administrative actions.
+
+### 🎓 Student Dashboard
+- Dedicated student dashboard.
+- View personal student information.
+- View attendance records.
+- Monitor attendance percentage.
+- Track attendance status.
 
 ### 📅 Attendance Management
 - View the attendance management dashboard.
 - Mark students as Present or Absent manually.
 - Perform bulk attendance marking.
-- Correct attendance records after bulk marking.
+- Correct attendance records.
 - Prevent duplicate attendance records for the same student and date.
 - View attendance history by selecting a date.
 - Validate attendance dates.
@@ -53,17 +63,17 @@ The system supports manual and bulk attendance marking, date-based filtering, au
 - Present vs Absent doughnut chart.
 - Course-wise student distribution chart.
 - Student-wise attendance percentage chart.
-- Calculate individual student attendance percentages.
+- Calculate individual attendance percentages.
 - Filter reports by date range.
 - View attendance history.
-- Display total attendance, present and absent records.
+- Display total attendance, present, and absent records.
 - Monitor course distribution.
 
 ### 🚨 Dashboard Notifications
 - Low Attendance Alerts for students below 75%.
-- Attendance Missing notifications for students without attendance records.
-- Recent Activities notification showing the latest recorded activities.
-- Separate identification of students with no attendance records.
+- Attendance Missing notifications.
+- Recent Activities notifications.
+- Identify students without attendance records.
 
 ### 📈 Attendance Visualization
 - Color-coded attendance status badges.
@@ -78,7 +88,7 @@ The system supports manual and bulk attendance marking, date-based filtering, au
 - Track student deletions.
 - Record manual attendance activities.
 - Record bulk attendance activities.
-- Display the latest 10 activities in the Reports dashboard.
+- Display recent activities in the Reports dashboard.
 
 ### 📥 CSV Export
 - Export student records as CSV.
@@ -86,16 +96,24 @@ The system supports manual and bulk attendance marking, date-based filtering, au
 - Download attendance for a selected date.
 - Organize exported information for further analysis.
 
+### 🎨 User Interface and Theme
+- Modern dashboard interface.
+- Responsive page layouts.
+- Sidebar navigation.
+- Light and dark theme toggle.
+- Consistent styling across application pages.
+- Interactive charts and visual elements.
+
 ### 🧪 Automated Testing
 - Pytest-based automated test suite.
-- Tests student management functionality.
-- Tests authentication and protected routes.
-- Tests manual and bulk attendance.
-- Tests attendance history and analytics.
-- Tests CSV exports.
-- Tests activity logging and reporting.
+- Authentication and protected route testing.
+- Student management testing.
+- Attendance management testing.
+- Reports and analytics testing.
+- CSV export testing.
+- Activity logging testing.
 
-**Latest confirmed test result: 62 tests passed.**
+**Latest confirmed test result: 31 tests passed.**
 
 ## 🛠️ Technologies Used
 
@@ -107,7 +125,7 @@ The system supports manual and bulk attendance marking, date-based filtering, au
 | PostgreSQL | Production database |
 | HTML5 | Web page structure |
 | CSS3 | Dashboard styling |
-| JavaScript | Interactive functionality |
+| JavaScript | Interactive functionality and theme toggle |
 | Chart.js | Data visualization |
 | Jinja2 | Dynamic HTML templates |
 | pytest | Automated testing |
@@ -126,17 +144,21 @@ Student-Management-System/
 │       └── python-tests.yml
 │
 ├── static/
-│   └── style.css
+│   ├── style.css
+│   └── theme.js
 │
 ├── templates/
 │   ├── index.html
 │   ├── login.html
 │   ├── edit.html
+│   ├── attendance.html
 │   ├── reports.html
-│   └── attendance.html
+│   ├── student_dashboard.html
+│   └── users.html
 │
 ├── app.py
 ├── test_app.py
+├── backup_app_old.py
 ├── migrate_data.py
 ├── requirements.txt
 ├── README.md
@@ -179,18 +201,18 @@ python -m pip install -r requirements.txt
 
 ### 6. Configure environment variables
 
-Configure the environment variables required by your application, including:
+Configure the environment variables required by the application:
 
-- `SECRET_KEY`
-- `DATABASE_URL`
+- `SECRET_KEY` – Flask session security key.
+- `DATABASE_URL` – PostgreSQL database connection URL.
+- `ADMIN_USERNAME` – Initial administrator username.
+- `ADMIN_PASSWORD` – Initial administrator password.
 
-Use the appropriate database configuration for your environment.
-
-**Important:** Never commit passwords, secret keys, or database credentials to GitHub.
+Use appropriate values for your environment. Never commit passwords, secret keys, or database credentials to GitHub.
 
 ## ▶️ Run the Application
 
-Start the Flask application:
+After configuring the required environment variables, start the application:
 
 ```bash
 python app.py
@@ -209,28 +231,27 @@ Log in using your configured administrator credentials.
 Run the following command:
 
 ```bash
-python -m pytest -v
+python -m pytest test_app.py -v
 ```
 
-**Latest confirmed result: 62 tests passed.**
+**Latest confirmed result: 31 tests passed.**
 
 The test suite covers:
 
 - Login and authentication.
-- Protected routes.
+- Protected routes and role-based access.
 - Student addition, editing, and deletion.
 - Duplicate roll number prevention.
 - Student search.
+- User management.
 - Reports and analytics.
-- Student CSV export.
 - Manual attendance.
 - Bulk attendance.
 - Attendance correction.
 - Duplicate attendance prevention.
 - Attendance history.
-- Invalid attendance date handling.
 - Attendance analytics.
-- Attendance CSV export.
+- Student and attendance CSV exports.
 - Activity logging.
 
 ## 🔄 Continuous Integration – GitHub Actions
@@ -239,7 +260,7 @@ This project uses GitHub Actions to automate testing.
 
 Whenever code is pushed to the `main` branch or a pull request is created, the configured workflow installs dependencies and executes the automated test suite.
 
-View the workflow results:
+View workflow results:
 
 [GitHub Actions – Student Management System](https://github.com/ljnanashree/Student-Management-System/actions)
 
@@ -247,17 +268,17 @@ View the workflow results:
 
 The application is deployed using **Render**.
 
-- Hosting platform: Render
-- Source code: GitHub
-- Database: PostgreSQL
-- Continuous integration: GitHub Actions
-- Production server: Gunicorn
+- **Hosting platform:** Render
+- **Source code:** GitHub
+- **Production database:** PostgreSQL
+- **Continuous integration:** GitHub Actions
+- **Production server:** Gunicorn
 
-**Live Application:** https://student-management-system-j6en.onrender.com
+**Live Application:**
+https://student-management-system-j6en.onrender.com
 
 ## 🔮 Future Improvements
 
-- Role-based access for administrators, teachers, and students.
 - Student profile photographs and document uploads.
 - PDF report generation.
 - Email notifications for low attendance.
@@ -270,9 +291,8 @@ The application is deployed using **Render**.
 
 **ljnanashree**
 
-GitHub: [@ljnanashree](https://github.com/ljnanashree)
-
-Repository: [Student Management System](https://github.com/ljnanashree/Student-Management-System)
+- GitHub: [@ljnanashree](https://github.com/ljnanashree)
+- Repository: [Student Management System](https://github.com/ljnanashree/Student-Management-System)
 
 ## 📄 License
 
