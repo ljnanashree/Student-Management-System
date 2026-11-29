@@ -234,17 +234,23 @@
             </div>
 
             <div class="topbar-actions">
-                <a href="{{ url_for('export_students') }}"
-                   class="export-btn">
-                    ↓ Export CSV
-                </a>
 
-                <form action="{{ url_for('logout') }}" method="POST">
-                    <button type="submit" class="logout-btn">
-                        Logout
-                    </button>
-                </form>
-            </div>
+    <a href="{{ url_for('export_students') }}"
+       class="export-btn">
+        ↓ Export CSV
+    </a>
+
+    <button type="button" id="themeToggle" class="theme-toggle">
+        🌙 Dark Mode
+    </button>
+
+    <form action="{{ url_for('logout') }}" method="POST">
+        <button type="submit" class="logout-btn">
+            Logout
+        </button>
+    </form>
+
+</div>
         </header>
 
         <!-- STUDENT SUMMARY AND NOTIFICATIONS -->
@@ -764,8 +770,53 @@ updateDateInputs();
     const studentValues = {{ filtered_student_data
         | map(attribute='percentage') | list | tojson }};
 
+    // Store all four chart instances
+    const charts = [];
+
+    // Theme colours
+    function getChartTheme() {
+        const dark =
+            document.documentElement.getAttribute("data-theme") === "dark";
+
+        return {
+            text: dark ? "#e2e8f0" : "#334155",
+            grid: dark
+                ? "rgba(255,255,255,0.12)"
+                : "rgba(0,0,0,0.10)"
+        };
+    }
+
+    // Common chart styling
+    function getChartOptions(showAxes = true) {
+        const colors = getChartTheme();
+
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: colors.text
+                    }
+                }
+            },
+            scales: showAxes ? {
+                x: {
+                    ticks: { color: colors.text },
+                    grid: { color: colors.grid }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: colors.text },
+                    grid: { color: colors.grid }
+                }
+            } : {}
+        };
+    }
+
     // Daily attendance trend
-    new Chart(document.getElementById("attendanceTrendChart"), {
+    charts.push(new Chart(
+        document.getElementById("attendanceTrendChart"), {
         type: "line",
         data: {
             labels: trendLabels,
@@ -784,14 +835,12 @@ updateDateInputs();
                 }
             ]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+        options: getChartOptions()
+    }));
 
     // Present vs absent
-    new Chart(document.getElementById("attendanceDistributionChart"), {
+    charts.push(new Chart(
+        document.getElementById("attendanceDistributionChart"), {
         type: "doughnut",
         data: {
             labels: ["Present", "Absent"],
@@ -799,14 +848,12 @@ updateDateInputs();
                 data: [{{ filtered_present }}, {{ filtered_absent }}]
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+        options: getChartOptions(false)
+    }));
 
     // Course-wise students
-    new Chart(document.getElementById("courseChart"), {
+    charts.push(new Chart(
+        document.getElementById("courseChart"), {
         type: "bar",
         data: {
             labels: courseLabels,
@@ -815,14 +862,16 @@ updateDateInputs();
                 data: courseValues
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+        options: getChartOptions()
+    }));
 
     // Student-wise attendance
-    new Chart(document.getElementById("studentAttendanceChart"), {
+    const studentOptions = getChartOptions();
+
+    studentOptions.scales.y.max = 100;
+
+    charts.push(new Chart(
+        document.getElementById("studentAttendanceChart"), {
         type: "bar",
         data: {
             labels: studentLabels,
@@ -831,18 +880,43 @@ updateDateInputs();
                 data: studentValues
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    max: 100
-                }
-            }
-        }
-    });
-</script>
+        options: studentOptions
+    }));
 
+    // Update all charts when theme changes
+    document.addEventListener("studentHubThemeChanged", function () {
+        charts.forEach(function (chart) {
+            const options = getChartOptions(
+                chart.config.type !== "doughnut"
+            );
+
+            if (chart.config.type === "bar" &&
+                chart.canvas.id === "studentAttendanceChart") {
+                options.scales.y.max = 100;
+            }
+
+            chart.options.plugins.legend.labels.color =
+                getChartTheme().text;
+
+            if (options.scales.x) {
+                chart.options.scales.x.ticks.color =
+                    options.scales.x.ticks.color;
+                chart.options.scales.x.grid.color =
+                    options.scales.x.grid.color;
+            }
+
+            if (options.scales.y) {
+                chart.options.scales.y.ticks.color =
+                    options.scales.y.ticks.color;
+                chart.options.scales.y.grid.color =
+                    options.scales.y.grid.color;
+            }
+
+            chart.update();
+        });
+    });
+
+</script>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

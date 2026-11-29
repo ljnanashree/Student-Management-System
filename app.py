@@ -97,10 +97,12 @@ def init_db():
         """
 
         admins_table = """
-            CREATE TABLE IF NOT EXISTS admins (
-                id SERIAL PRIMARY KEY,
-                username TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL
+    CREATE TABLE IF NOT EXISTS admins (
+        id SERIAL PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'admin',
+        student_id INTEGER REFERENCES students(id) ON DELETE SET NULL
             )
         """
 
@@ -137,12 +139,14 @@ def init_db():
         """
 
         admins_table = """
-            CREATE TABLE IF NOT EXISTS admins (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL
-            )
-        """
+    CREATE TABLE IF NOT EXISTS admins (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'admin',
+        student_id INTEGER REFERENCES students(id) ON DELETE SET NULL
+    )
+"""
 
         attendance_table = """
             CREATE TABLE IF NOT EXISTS attendance (
@@ -172,6 +176,44 @@ def init_db():
         db.execute(attendance_table)
         db.execute(activity_logs_table)
 
+                # MIGRATE EXISTING ADMINS TABLE
+        if db.is_postgres:
+            columns = db.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name = 'admins'
+                AND table_schema = current_schema()
+            """).fetchall()
+
+            existing_columns = {
+                column["column_name"] for column in columns
+            }
+        else:
+            columns = db.execute(
+                "PRAGMA table_info(admins)"
+            ).fetchall()
+
+            existing_columns = {
+                column["name"] for column in columns
+            }
+
+        if "role" not in existing_columns:
+            db.execute("""
+                ALTER TABLE admins
+                ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'
+            """)
+
+        if "student_id" not in existing_columns:
+            db.execute("""
+                ALTER TABLE admins
+                ADD COLUMN student_id INTEGER
+                REFERENCES students(id) ON DELETE SET NULL
+            """)
+        if "is_active" not in existing_columns:
+            db.execute("""
+                ALTER TABLE admins
+                ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1
+            """)
         username = os.environ.get("ADMIN_USERNAME", "admin")
         password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
 
@@ -205,20 +247,42 @@ def log_activity(action, details, db=None):
                 VALUES (?, ?, ?, ?)
             """, (username, action, details, created_at))
 
-# LOGIN PROTECTION
+# ROLE-BASED LOGIN PROTECTION
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
-        if "admin" not in session:
+        if "user_id" not in session:
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped_view
 
 
-# ADMIN LOGIN
+# ROLE PERMISSION PROTECTION
+def role_required(*allowed_roles):
+    def decorator(view):
+        @wraps(view)
+        def wrapped_view(*args, **kwargs):
+            if "user_id" not in session:
+                return redirect(url_for("login"))
+
+            if session.get("role") not in allowed_roles:
+                return "You do not have permission to access this page.", 403
+
+            return view(*args, **kwargs)
+
+        return wrapped_view
+    return decorator
+
+
+
+
+# ROLE-BASED LOGIN
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if "admin" in session:
+    if "user_id" in session:
+        if session.get("role") == "student":
+            return redirect(url_for("student_dashboard"))
         return redirect(url_for("home"))
 
     error = None
@@ -226,23 +290,44 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        selected_role = request.form.get("role", "")
 
-        with get_db() as db:
-            admin = db.execute(
-                "SELECT * FROM admins WHERE username = ?",
-                (username,)
-            ).fetchone()
+        if selected_role not in ("admin", "teacher", "student"):
+            error = "Please select a valid role."
 
-        if admin and check_password_hash(
-            admin["password_hash"], password
-        ):
-            session.clear()
-            session["admin"] = admin["username"]
-            return redirect(url_for("home"))
+        else:
+            with get_db() as db:
+                user = db.execute(
+                    "SELECT * FROM admins WHERE username = ?",
+                    (username,)
+                ).fetchone()
 
-        error = "Invalid username or password."
+            if not user or not check_password_hash(
+                user["password_hash"], password
+            ):
+                error = "Invalid username or password."
+
+            elif not user["is_active"]:
+                error = "Your account has been deactivated. Please contact the administrator."
+
+            elif user["role"] != selected_role:
+                error = "The selected role does not match this account."
+
+            else:
+                session.clear()
+                session["user_id"] = user["id"]
+                session["admin"] = user["username"]
+                session["role"] = user["role"]
+                session["student_id"] = user["student_id"]
+
+                if user["role"] == "student":
+                    return redirect(url_for("student_dashboard"))
+
+                return redirect(url_for("home"))
 
     return render_template("login.html", error=error)
+
+
 
 
 # ADMIN LOGOUT
@@ -255,7 +340,7 @@ def logout():
 
 # HOME PAGE - VIEW AND SEARCH STUDENTS
 @app.route("/")
-@login_required
+@role_required("admin", "teacher")
 def home():
     search = request.args.get("q", "").strip()
 
@@ -280,7 +365,7 @@ def home():
 
 # ADD STUDENT
 @app.route("/add", methods=["POST"])
-@login_required
+@role_required("admin")
 def add_student():
     name = request.form.get("name", "").strip()
     roll = request.form.get("roll", "").strip()
@@ -306,11 +391,9 @@ def add_student():
 
     return redirect(url_for("home"))
 
-
-# DELETE STUDENT
 # DELETE STUDENT
 @app.route("/delete/<int:student_id>", methods=["POST"])
-@login_required
+@role_required("admin")
 def delete_student(student_id):
     with get_db() as db:
         student = db.execute(
@@ -335,7 +418,7 @@ def delete_student(student_id):
 
 # EDIT AND UPDATE STUDENT
 @app.route("/edit/<int:student_id>", methods=["GET", "POST"])
-@login_required
+@role_required("admin")
 def edit_student(student_id):
     with get_db() as db:
         student = db.execute(
@@ -375,7 +458,7 @@ def edit_student(student_id):
 
 # REPORTS AND ANALYTICS
 @app.route("/reports")
-@login_required
+@role_required("admin", "teacher")
 def reports():
     # ANALYTICS DATE FILTER
     period = request.args.get("period", "30")
@@ -676,7 +759,7 @@ def get_valid_attendance_date(value):
 
 # VIEW ATTENDANCE
 @app.route("/attendance")
-@login_required
+@role_required("admin", "teacher")
 def attendance():
     selected_date = get_valid_attendance_date(
         request.args.get("date", date.today().isoformat())
@@ -709,7 +792,7 @@ def attendance():
 
 # SAVE MANUAL ATTENDANCE
 @app.route("/attendance/save", methods=["POST"])
-@login_required
+@role_required("admin", "teacher")
 def save_attendance():
     selected_date = get_valid_attendance_date(
         request.form.get("date")
@@ -764,7 +847,7 @@ def save_attendance():
 
 # BULK AUTOMATIC ATTENDANCE
 @app.route("/attendance/bulk", methods=["POST"])
-@login_required
+@role_required("admin", "teacher")
 def bulk_attendance():
     selected_date = get_valid_attendance_date(
         request.form.get("date")
@@ -801,7 +884,7 @@ def bulk_attendance():
 
 # EXPORT ATTENDANCE TO CSV
 @app.route("/attendance/export")
-@login_required
+@role_required("admin")
 def export_attendance_csv():
     selected_date = request.args.get(
         "date", date.today().isoformat()
@@ -860,7 +943,7 @@ def export_attendance_csv():
 
 # EXPORT STUDENTS TO CSV
 @app.route("/export")
-@login_required
+@role_required("admin")
 def export_students():
     with get_db() as db:
         students = db.execute("""
@@ -889,6 +972,207 @@ def export_students():
     )
 
     return response
+
+
+# ADMIN USER MANAGEMENT
+@app.route("/users", methods=["GET", "POST"])
+@role_required("admin")
+def manage_users():
+
+    message = None
+    error = None
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        role = request.form.get("role", "")
+        student_id = request.form.get("student_id", "")
+
+        if not username or not password:
+            error = "Username and password are required."
+
+        elif role not in ("teacher", "student"):
+            error = "Please select a valid role."
+
+        elif len(password) < 6:
+            error = "Password must contain at least 6 characters."
+
+        else:
+            try:
+                with get_db() as db:
+
+                    if role == "student":
+                        if not student_id:
+                            error = "Please select a student."
+
+                        else:
+                            student = db.execute(
+                                "SELECT id FROM students WHERE id = ?",
+                                (student_id,)
+                            ).fetchone()
+
+                            if student is None:
+                                error = "Selected student does not exist."
+
+                            else:
+                                linked = db.execute("""
+                                    SELECT id FROM admins
+                                    WHERE student_id = ?
+                                """, (student_id,)).fetchone()
+
+                                if linked:
+                                    error = "This student already has a login account."
+
+                    if not error:
+                        db.execute("""
+                            INSERT INTO admins
+                                (username, password_hash, role, student_id)
+                            VALUES (?, ?, ?, ?)
+                        """, (
+                            username,
+                            generate_password_hash(password),
+                            role,
+                            student_id if role == "student" else None
+                        ))
+
+                        message = "User account created successfully."
+
+            except (sqlite3.IntegrityError, psycopg.IntegrityError):
+                error = "This username already exists."
+
+    with get_db() as db:
+        users = db.execute("""
+            SELECT id, username, role, student_id, is_active
+            FROM admins
+            WHERE role IN ('teacher', 'student')
+            ORDER BY id DESC
+        """).fetchall()
+
+        students = db.execute("""
+            SELECT id, name, roll, course
+            FROM students
+            ORDER BY name ASC
+        """).fetchall()
+
+    return render_template(
+        "users.html",
+        users=users,
+        students=students,
+        message=message,
+        error=error
+    )
+# DEACTIVATE USER ACCOUNT
+@app.route("/users/deactivate/<int:user_id>", methods=["POST"])
+@role_required("admin")
+def deactivate_user(user_id):
+
+    with get_db() as db:
+        user = db.execute("""
+            SELECT username, role, is_active
+            FROM admins
+            WHERE id = ? AND role IN ('teacher', 'student')
+        """, (user_id,)).fetchone()
+
+        if user is None:
+            return "User not found", 404
+
+        if user["is_active"]:
+            db.execute("""
+                UPDATE admins
+                SET is_active = 0
+                WHERE id = ?
+            """, (user_id,))
+
+            log_activity(
+                "Account Deactivated",
+                f"Deactivated {user['role']} account: {user['username']}",
+                db
+            )
+
+    return redirect(url_for("manage_users"))
+
+
+# ACTIVATE USER ACCOUNT
+@app.route("/users/activate/<int:user_id>", methods=["POST"])
+@role_required("admin")
+def activate_user(user_id):
+
+    with get_db() as db:
+        user = db.execute("""
+            SELECT username, role, is_active
+            FROM admins
+            WHERE id = ? AND role IN ('teacher', 'student')
+        """, (user_id,)).fetchone()
+
+        if user is None:
+            return "User not found", 404
+
+        if not user["is_active"]:
+            db.execute("""
+                UPDATE admins
+                SET is_active = 1
+                WHERE id = ?
+            """, (user_id,))
+
+            log_activity(
+                "Account Activated",
+                f"Activated {user['role']} account: {user['username']}",
+                db
+            )
+
+    return redirect(url_for("manage_users"))
+
+# STUDENT DASHBOARD
+@app.route("/student/dashboard")
+@role_required("student")
+def student_dashboard():
+
+    student_id = session.get("student_id")
+
+    if not student_id:
+        return "Student account is not linked to a student record.", 403
+
+    with get_db() as db:
+
+        # Get only the logged-in student's details
+        student = db.execute("""
+            SELECT id, name, roll, course
+            FROM students
+            WHERE id = ?
+        """, (student_id,)).fetchone()
+
+        if student is None:
+            return "Student record not found.", 404
+
+        # Get only the logged-in student's attendance
+        attendance_records = db.execute("""
+            SELECT attendance_date, status
+            FROM attendance
+            WHERE student_id = ?
+            ORDER BY attendance_date DESC
+        """, (student_id,)).fetchall()
+
+        # Calculate attendance percentage
+        total_days = len(attendance_records)
+
+        present_days = sum(
+            1 for record in attendance_records
+            if record["status"] == "Present"
+        )
+
+        attendance_percentage = (
+            round(present_days / total_days * 100, 1)
+            if total_days else 0
+        )
+
+    return render_template(
+        "student_dashboard.html",
+        student=student,
+        attendance_records=attendance_records,
+        total_days=total_days,
+        present_days=present_days,
+        attendance_percentage=attendance_percentage
+    )
 
 # RUN APPLICATION
 if __name__ == "__main__":

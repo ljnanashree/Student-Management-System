@@ -33,13 +33,18 @@
     </a>
 
     <a href="/attendance" class="nav-link">
-    📅 Attendance
-</a>
+        📅 Attendance
+    </a>
 
     <a href="{{ url_for('reports') }}" class="nav-link">
         ▥ Reports
     </a>
-    
+
+    {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('manage_users') }}" class="nav-link">
+            👥 User Management
+        </a>
+    {% endif %}
 </nav>
 
         <div class="sidebar-bottom">
@@ -62,12 +67,18 @@
                 <h1>Dashboard</h1>
                 <p>Welcome back! Manage your student records.</p>
             </div>
-            <div class="topbar-actions">
+           <div class="topbar-actions">
+
     <div class="admin-tag">Admin Panel</div>
+
+    <button type="button" id="themeToggle" class="theme-toggle">
+        ☀️ Light Mode
+    </button>
 
     <form action="{{ url_for('logout') }}" method="POST">
         <button type="submit" class="logout-btn">Logout</button>
     </form>
+
 </div>
         </header>
 
@@ -240,6 +251,6 @@
 
     </main>
 </div>
-
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

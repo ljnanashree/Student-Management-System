@@ -21,7 +21,8 @@ def client(tmp_path):
 def login(client):
     return client.post("/login", data={
         "username": "admin",
-        "password": "Admin@123"
+        "password": "Admin@123",
+        "role": "admin"
     }, follow_redirects=True)
 
 
@@ -48,9 +49,12 @@ def test_valid_login(client):
 def test_invalid_login(client):
     response = client.post("/login", data={
         "username": "admin",
-        "password": "wrong"
+        "password": "wrong",
+        "role": "admin"
     })
-    assert b"Invalid username or password" in response.data
+
+    assert response.status_code == 200
+    assert b"Invalid username or password." in response.data
 
 
 def test_dashboard_requires_login(client):

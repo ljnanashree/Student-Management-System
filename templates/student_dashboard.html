@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263248;
+        }
+
+        header {
+            background: #243b64;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .logout button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .detail {
+            background: #f4f6fb;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .detail p {
+            color: #68758a;
+            margin-bottom: 6px;
+        }
+
+        .detail h3 {
+            margin: 0;
+        }
+
+        .percentage {
+            font-size: 30px;
+            color: #218c5a;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #edf1f8;
+        }
+
+        .present {
+            color: #218c5a;
+            font-weight: bold;
+        }
+
+        .absent {
+            color: #d64545;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 15px;
+            }
+
+            header h2 {
+                font-size: 18px;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 9px;
+            }
+        }
+
+/* STUDENT DASHBOARD THEME */
+
+:root {
+    --bg: #0b1120;
+    --surface: #151e30;
+    --surface-light: #1c2940;
+    --text: #e5edf8;
+    --muted: #94a3b8;
+    --border: #29364d;
+}
+
+html[data-theme="light"] {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-light: #f4f6fb;
+    --text: #263248;
+    --muted: #68758a;
+    --border: #e2e8f0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    transition: 0.3s;
+}
+
+header {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.container {
+    color: var(--text);
+}
+
+.card {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.detail {
+    background: var(--surface-light);
+}
+
+.detail p,
+.empty {
+    color: var(--muted);
+}
+
+th {
+    background: var(--surface-light);
+    color: var(--text);
+}
+
+td {
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.theme-toggle {
+    background: var(--surface-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .header-actions {
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .theme-toggle {
+        padding: 8px;
+        font-size: 12px;
+    }
+}
+
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Student Dashboard</h2>
+
+    <div class="header-actions">
+        <button type="button" id="themeToggle" class="theme-toggle">
+            🌙 Dark Mode
+        </button>
+
+        <form class="logout" method="POST" action="{{ url_for('logout') }}">
+            <button type="submit">Logout</button>
+        </form>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Welcome, {{ student.name }}!</h2>
+        <p>Here you can view your personal information and attendance.</p>
+
+        <div class="details">
+            <div class="detail">
+                <p>Student Name</p>
+                <h3>{{ student.name }}</h3>
+            </div>
+
+            <div class="detail">
+                <p>Roll Number</p>
+                <h3>{{ student.roll }}</h3>
+            </div>
+
+            <div class="detail">
+                <p>Course</p>
+                <h3>{{ student.course }}</h3>
+            </div>
+
+            <div class="detail">
+                <p>Attendance Percentage</p>
+                <div class="percentage">
+                    {{ attendance_percentage }}%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Attendance Summary</h2>
+
+        <div class="details">
+            <div class="detail">
+                <p>Total Attendance Records</p>
+                <h3>{{ total_days }}</h3>
+            </div>
+
+            <div class="detail">
+                <p>Present Days</p>
+                <h3>{{ present_days }}</h3>
+            </div>
+
+            <div class="detail">
+                <p>Absent Days</p>
+                <h3>{{ total_days - present_days }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>My Attendance History</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in attendance_records %}
+                <tr>
+                    <td>{{ record.attendance_date }}</td>
+                    <td class="{{ 'present' if record.status == 'Present' else 'absent' }}">
+                        {{ record.status }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" class="empty">
+                        No attendance records available.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263248;
+        }
+
+        header {
+            background: #243b64;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        a {
+            color: #2456a6;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccd3df;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            background: #2456a6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #193f7e;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #e3f6e9;
+            color: #176b38;
+        }
+
+        .error {
+            background: #fde8e8;
+            color: #a12626;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #edf1f8;
+        }
+
+        .back {
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 15px;
+            }
+
+            header h2 {
+                font-size: 18px;
+            }
+
+            .card {
+                padding: 16px;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>User Management</h2>
+    <a class="back" href="{{ url_for('home') }}">Back to Dashboard</a>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Create User Account</h2>
+
+        {% if message %}
+            <div class="message">{{ message }}</div>
+        {% endif %}
+
+        {% if error %}
+            <div class="message error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('manage_users') }}">
+
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                minlength="6"
+                required
+            >
+
+            <label for="role">Select Role</label>
+            <select id="role" name="role" required>
+                <option value="">Choose a role</option>
+                <option value="teacher">Teacher</option>
+                <option value="student">Student</option>
+            </select>
+
+            <div id="student-field" style="display:none;">
+                <label for="student_id">Link Student Record</label>
+
+                <select id="student_id" name="student_id">
+                    <option value="">Select a student</option>
+
+                    {% for student in students %}
+                        <option value="{{ student.id }}">
+                            {{ student.name }} - {{ student.roll }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+    </div>
+<div class="card">
+    <h2>Existing Teacher and Student Accounts</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Student ID</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.role|capitalize }}</td>
+                <td>{{ user.student_id if user.student_id else "-" }}</td>
+
+                <td>
+                    {% if user.is_active %}
+                        <span style="color: green; font-weight: bold;">
+                            Active
+                        </span>
+                    {% else %}
+                        <span style="color: red; font-weight: bold;">
+                            Inactive
+                        </span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if user.is_active %}
+                        <form method="POST"
+                              action="{{ url_for('deactivate_user', user_id=user.id) }}"
+                              onsubmit="return confirm('Are you sure you want to deactivate this account?');">
+
+                            <button type="submit"
+                                    style="background: #dc3545;">
+                                Deactivate
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="POST"
+                              action="{{ url_for('activate_user', user_id=user.id) }}"
+                              onsubmit="return confirm('Are you sure you want to activate this account?');">
+
+                            <button type="submit"
+                                    style="background: #198754;">
+                                Activate
+                            </button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="5">
+                    No teacher or student accounts created yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+</div>
+
+<script>
+    const roleSelect = document.getElementById("role");
+    const studentField = document.getElementById("student-field");
+    const studentSelect = document.getElementById("student_id");
+
+    function updateStudentField() {
+        const isStudent = roleSelect.value === "student";
+
+        studentField.style.display = isStudent ? "block" : "none";
+        studentSelect.required = isStudent;
+    }
+
+    roleSelect.addEventListener("change", updateStudentField);
+    updateStudentField();
+</script>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
