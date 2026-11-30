@@ -277,6 +277,12 @@ The application is deployed using **Render**.
 **Live Application:**
 https://student-management-system-j6en.onrender.com
 
+## Continuous Integration
+
+This project uses Jenkins for Continuous Integration.
+Jenkins checks the GitHub repository for changes and
+automatically runs the Pytest test suite.
+
 ## 🔮 Future Improvements
 
 - Student profile photographs and document uploads.
