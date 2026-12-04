@@ -222,17 +222,14 @@ Open your browser and visit:
 
 ```text
 http://127.0.0.1:5000
-```
-
 Log in using your configured administrator credentials.
 
 ## 🧪 Run Automated Tests
 
 Run the following command:
 
-```bash
+bash
 python -m pytest test_app.py -v
-```
 
 **Latest confirmed result: 31 tests passed.**
 
@@ -277,11 +274,35 @@ The application is deployed using **Render**.
 **Live Application:**
 https://student-management-system-j6en.onrender.com
 
-## Continuous Integration
+## 🚀 Continuous Integration – Jenkins
 
-This project uses Jenkins for Continuous Integration.
-Jenkins checks the GitHub repository for changes and
-automatically runs the Pytest test suite.
+This project uses Jenkins to automate testing through a Continuous Integration pipeline.
+
+**Jenkins Job:** `Student-Management-System-CI`
+
+### Jenkins Pipeline Stages
+
+1. **Checkout:** Retrieves the latest source code from the GitHub `main` branch.
+2. **Check Python:** Verifies Python 3.11.9.
+3. **Create Virtual Environment:** Creates an isolated Python virtual environment.
+4. **Install Dependencies:** Installs the packages listed in `requirements.txt`.
+5. **Run Automated Tests:** Executes the Pytest test suite.
+
+### Automatic Build Trigger
+
+Jenkins uses Poll SCM to check the GitHub repository approximately every five minutes. When changes are detected, Jenkins can automatically start a new build.
+
+### Latest Verified Build
+
+| Detail | Result |
+|---|---|
+| Build Number | #6 |
+| Commit | b36bc50 |
+| Build Status | SUCCESS |
+| Automated Tests | 31 passed |
+| Execution Time | 23.79 seconds |
+
+The pipeline successfully completed all automated tests.
 
 ## 🔮 Future Improvements
 
