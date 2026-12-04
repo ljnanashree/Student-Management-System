@@ -136,7 +136,6 @@ The system uses PostgreSQL for production database management and SQLite for aut
 
 ## 📁 Project Structure
 
-```text
 Student-Management-System/
 │
 ├── .github/
@@ -157,13 +156,14 @@ Student-Management-System/
 │   └── users.html
 │
 ├── app.py
+├── Jenkinsfile
 ├── test_app.py
 ├── backup_app_old.py
 ├── migrate_data.py
 ├── requirements.txt
 ├── README.md
 └── .gitignore
-```
+
 
 ## ⚙️ Installation and Setup
 
