@@ -136,6 +136,7 @@ The system uses PostgreSQL for production database management and SQLite for aut
 
 ## 📁 Project Structure
 
+```text
 Student-Management-System/
 │
 ├── .github/
@@ -163,7 +164,7 @@ Student-Management-System/
 ├── requirements.txt
 ├── README.md
 └── .gitignore
-
+```
 
 ## ⚙️ Installation and Setup
 
